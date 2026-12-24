@@ -1,4 +1,4 @@
-```html
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1372,8 +1372,30 @@
     }
 
     // --- 10. Start App ---
+    <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBp18VuJFa-w565nIEA652W5kQvK18gEpY",
+    authDomain: "stalwart-parser-p6vp2.firebaseapp.com",
+    projectId: "stalwart-parser-p6vp2",
+    storageBucket: "stalwart-parser-p6vp2.firebasestorage.app",
+    messagingSenderId: "922363212872",
+    appId: "1:922363212872:web:1cf5c60ee8c9738cac547d"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const provider = new GoogleAuthProvider();
+
+  window.firebaseGoogleLogin = async () => {
+    return await signInWithPopup(auth, provider);
+  };
+</script>
+
     initAuth();
   </script>
 </body>
 </html>
-```
+
