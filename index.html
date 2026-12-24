@@ -1,0 +1,1379 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Global Fix — Worldwide Local Services &amp; Booking</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom scrollbar hide for horizontal category chips */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes lockSlideIn {
+      0% { transform: translateY(-28px) scale(0.97); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .lock-banner-enter {
+      animation: lockSlideIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-[#fffaf5] text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container (No alerts/confirms) -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-80 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Lock-Screen / Home-Screen Incoming Booking Alert Stack -->
+  <div id="lockscreen-alert-stack" class="fixed top-16 left-1/2 -translate-x-1/2 w-[94%] max-w-md z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+
+  <!-- Custom Delete Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-orange-100">
+      <div class="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mb-4">
+        <i class="fa-solid fa-trash-can text-xl"></i>
+      </div>
+      <h3 class="text-lg font-bold text-slate-900">Delete Listing?</h3>
+      <p class="text-sm text-slate-600 mt-1">Meeru list chesina worker profile ni delete cheyalanukuntunnara? Idi tirigi radhu.</p>
+      <div class="flex gap-3 mt-6">
+        <button id="confirm-cancel-btn" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 font-semibold text-slate-700 hover:bg-slate-50 transition">Cancel</button>
+        <button id="confirm-delete-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-red-600 font-semibold text-white hover:bg-red-500 transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Header (Visible when signed in) -->
+  <header id="app-header" class="hidden sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-orange-100 shadow-sm">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <button id="header-home-btn" class="flex items-center gap-2.5 text-left group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 text-white flex items-center justify-center shadow-sm group-hover:from-orange-600 group-hover:to-orange-700 transition">
+          <i class="fa-solid fa-globe text-sm"></i>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-base leading-tight text-slate-900">Global Fix</h1>
+          <p class="text-[11px] font-semibold text-orange-600 leading-tight">Worldwide Services</p>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <button id="notif-perm-btn" type="button" class="px-2.5 py-1.5 rounded-full border border-orange-200 bg-orange-50 text-orange-700 text-[11px] font-bold flex items-center gap-1.5 hover:bg-orange-100 transition" title="Lock-Screen & Browser Alerts">
+          <i class="fa-solid fa-bell"></i>
+          <span id="notif-status-text">Alerts</span>
+        </button>
+        <div class="flex items-center gap-2 bg-orange-50/70 border border-orange-100 rounded-full pl-1 pr-3 py-1">
+          <img id="user-avatar" src="https://placehold.co/64x64/f97316/ffffff?text=U" alt="User" class="w-7 h-7 rounded-full object-cover border border-orange-300 shadow-sm" />
+          <span id="user-name" class="text-xs font-semibold text-slate-800 max-w-[80px] sm:max-w-[130px] truncate">User</span>
+        </div>
+        <button id="logout-btn" title="Logout" class="p-2 rounded-xl text-slate-500 hover:text-red-600 hover:bg-red-50 transition">
+          <i class="fa-solid fa-right-from-bracket text-base"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 flex flex-col w-full max-w-3xl mx-auto px-4 py-6">
+
+    <!-- Loading Spinner -->
+    <div id="loading-view" class="flex-1 flex flex-col items-center justify-center py-20">
+      <div class="w-10 h-10 border-4 border-orange-100 border-t-orange-500 rounded-full animate-spin"></div>
+      <p class="mt-4 text-sm font-medium text-slate-600">Global Fix load avuthundi...</p>
+    </div>
+
+    <!-- SCREEN 1: Google Login View -->
+    <section id="login-view" class="hidden flex-1 flex flex-col items-center justify-center py-8 sm:py-16">
+      <div class="w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 shadow-xl shadow-orange-100/70 border border-orange-100 text-center">
+        <div class="w-20 h-20 mx-auto rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 text-white flex items-center justify-center shadow-lg shadow-orange-200 mb-6">
+          <i class="fa-solid fa-globe text-3xl"></i>
+        </div>
+        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Global Fix</h1>
+        <p class="text-sm font-semibold text-orange-600 mt-1">Worldwide Local Services &amp; Booking</p>
+        <p class="text-sm text-slate-600 mt-3 leading-relaxed">
+          Anywhere in the world — Plumbers, Electricians, AC Mechanics, Carpenters &amp; more. Mee location ki daggaralo unna workers ni kanipetti direct ga WhatsApp lo book chesukondi.
+        </p>
+
+        <div class="grid grid-cols-3 gap-2 my-6 text-center">
+          <div class="bg-orange-50/80 rounded-xl p-2.5 border border-orange-100">
+            <i class="fa-solid fa-location-crosshairs text-orange-600 text-lg mb-1"></i>
+            <p class="text-[11px] font-semibold text-slate-700">Nearby GPS</p>
+          </div>
+          <div class="bg-orange-50/80 rounded-xl p-2.5 border border-orange-100">
+            <i class="fa-solid fa-bell text-orange-600 text-lg mb-1"></i>
+            <p class="text-[11px] font-semibold text-slate-700">Lock Alerts</p>
+          </div>
+          <div class="bg-orange-50/80 rounded-xl p-2.5 border border-orange-100">
+            <i class="fa-brands fa-whatsapp text-emerald-600 text-lg mb-1"></i>
+            <p class="text-[11px] font-semibold text-slate-700">Direct Chat</p>
+          </div>
+        </div>
+
+        <button id="google-login-btn" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 active:scale-[0.99] text-white font-bold flex items-center justify-center gap-3 shadow-lg shadow-orange-200 transition">
+          <svg class="w-5 h-5 bg-white rounded-full p-0.5" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.71 2.88c2.17-2 3.71-4.95 3.71-8.7z"/>
+            <path fill="#34A853" d="M12 23.36c3.24 0 5.95-1.07 7.94-2.9l-3.71-2.88c-1.08.72-2.46 1.15-4.23 1.15-3.17 0-5.87-2.32-6.75-5.01l-3.73 2.9C3.44 20.71 7.39 23.36 12 23.36z"/>
+            <path fill="#FBBC05" d="M5.25 14.95A7.01 7.01 0 0 1 4.86 12c0-1.02.18-2.01.39-2.95l-3.73-2.9A11.35 11.35 0 0 0 .36 12c0 2.09.5 4.06 1.16 5.85l3.73-2.9z"/>
+            <path fill="#EA4335" d="M12 5.04c1.64 0 3.12.56 4.28 1.67l3.2-3.2C17.54 1.71 14.99.64 12 .64 7.39.64 3.44 3.29 1.52 7.15l3.73 2.9C6.13 7.36 8.83 5.04 12 5.04z"/>
+          </svg>
+          <span>Sign in with Google</span>
+        </button>
+
+        <p class="text-[11px] text-slate-500 mt-4">
+          100% Free &bull; Real-time distance matching &amp; live booking alerts
+        </p>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: Role Selection (2 Clear Options) -->
+    <section id="role-view" class="hidden flex-1 flex flex-col justify-center py-4 sm:py-10">
+      <div class="text-center mb-8">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-100 border border-orange-200 text-orange-700 text-xs font-semibold mb-3">
+          <i class="fa-solid fa-earth-asia"></i> Worldwide Location-Aware Network
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Meeru em cheyalanukuntunnaru?</h2>
+        <p class="text-sm text-slate-600 mt-1">Select your option to continue</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+        <!-- Option 1: Workers -->
+        <button id="select-worker-btn" class="group text-left bg-white rounded-3xl p-6 sm:p-7 border-2 border-orange-100 hover:border-orange-500 shadow-sm hover:shadow-xl hover:shadow-orange-100/70 transition-all duration-200 flex flex-col justify-between">
+          <div>
+            <div class="w-14 h-14 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center mb-5 group-hover:scale-105 transition">
+              <i class="fa-solid fa-hard-hat text-2xl"></i>
+            </div>
+            <span class="text-xs font-bold uppercase tracking-wider text-orange-600">Option 1</span>
+            <h3 class="text-xl font-extrabold text-slate-900 mt-1">Workers kosam</h3>
+            <p class="text-xs font-semibold text-slate-500 mt-0.5">(Join, Pin Location &amp; Lock Alerts)</p>
+            <p class="text-sm text-slate-600 mt-3 leading-relaxed">
+              Meeru worker aa? Mee city, country &amp; GPS pin tho profile list chesukondi. Customer book chesthe lock-screen alert + WhatsApp vasthundi.
+            </p>
+          </div>
+          <div class="mt-6 flex items-center justify-between text-orange-600 font-bold text-sm">
+            <span>Profile List Cheyandi</span>
+            <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition"></i>
+          </div>
+        </button>
+
+        <!-- Option 2: Customers -->
+        <button id="select-customer-btn" class="group text-left bg-white rounded-3xl p-6 sm:p-7 border-2 border-orange-100 hover:border-orange-500 shadow-sm hover:shadow-xl hover:shadow-orange-100/70 transition-all duration-200 flex flex-col justify-between">
+          <div>
+            <div class="w-14 h-14 rounded-2xl bg-orange-50 text-orange-600 border border-orange-200 flex items-center justify-center mb-5 group-hover:scale-105 transition">
+              <i class="fa-solid fa-location-dot text-2xl"></i>
+            </div>
+            <span class="text-xs font-bold uppercase tracking-wider text-orange-600">Option 2</span>
+            <h3 class="text-xl font-extrabold text-slate-900 mt-1">Customers kosam</h3>
+            <p class="text-xs font-semibold text-slate-500 mt-0.5">(Find Nearby Workers &amp; Book)</p>
+            <p class="text-sm text-slate-600 mt-3 leading-relaxed">
+              Mee location set chesi nearest workers ni chudandi. Vera state/country vallu kaakunda mee daggaralo unnavallake WhatsApp veltundi.
+            </p>
+          </div>
+          <div class="mt-6 flex items-center justify-between text-orange-600 font-bold text-sm">
+            <span>Nearby Workers ni Chudandi</span>
+            <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition"></i>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: Worker Registration & Manage Listing (Option 1) -->
+    <section id="worker-view" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button class="back-to-roles-btn inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-orange-600 transition">
+          <i class="fa-solid fa-arrow-left"></i> Back to Options
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="test-lock-alert-btn" type="button" class="px-3 py-1.5 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+            <i class="fa-solid fa-mobile-screen-button"></i> Test Lock-Screen Alert
+          </button>
+          <span class="text-xs font-bold px-3 py-1 rounded-full bg-orange-100 border border-orange-200 text-orange-700">Workers Mode</span>
+        </div>
+      </div>
+
+      <!-- Push / Lock-Screen Delivery Info Card -->
+      <div class="bg-orange-50 border border-orange-200 rounded-2xl p-3.5 text-xs text-slate-700 flex items-start gap-2.5">
+        <i class="fa-solid fa-circle-info text-orange-600 mt-0.5 text-sm shrink-0"></i>
+        <p class="leading-relaxed">
+          <strong class="text-slate-900">Lock-Screen Alerts:</strong> App open lo unnapudu customer book chesthe WhatsApp-style lock-screen banner + browser push alert vasthundi. Browser/app completely closed lo unnapudu true background lock-screen delivery kosam FCM/Push server or PWA service worker + native/TWA wrapper avasaram.
+        </p>
+      </div>
+
+      <!-- Existing Worker Profile Card (if user has one) -->
+      <div id="my-worker-listings-section" class="hidden space-y-3">
+        <h3 class="text-sm font-bold text-slate-600 uppercase tracking-wider">Mee Listing (Your Profiles)</h3>
+        <div id="my-worker-listings" class="space-y-3"></div>
+      </div>
+
+      <!-- Worker Registration Form -->
+      <div class="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-orange-100">
+        <div class="mb-5">
+          <h2 id="worker-form-title" class="text-xl font-extrabold text-slate-900">Worker ga Join Avvandi</h2>
+          <p class="text-sm text-slate-600 mt-1">Mee exact location pin chesthe daggaralo unna customers meeku WhatsApp chestharu.</p>
+        </div>
+
+        <form id="worker-form" class="space-y-4">
+          <input type="hidden" id="edit-worker-id" value="" />
+          <input type="hidden" id="w-lat" value="" />
+          <input type="hidden" id="w-lng" value="" />
+
+          <div>
+            <label for="w-name" class="block text-xs font-bold text-slate-700 mb-1.5">Name (Peru) <span class="text-red-500">*</span></label>
+            <input type="text" id="w-name" required placeholder="e.g., Ramesh Kumar" class="w-full px-4 py-3 rounded-xl border border-orange-200 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm transition" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="w-country-code" class="block text-xs font-bold text-slate-700 mb-1.5">Country Code <span class="text-red-500">*</span></label>
+              <select id="w-country-code" required class="w-full px-3 py-3 rounded-xl border border-orange-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm transition">
+                <option value="91">🇮🇳 India (+91)</option>
+                <option value="1">🇺🇸/🇨🇦 US/CA (+1)</option>
+                <option value="44">🇬🇧 UK (+44)</option>
+                <option value="971">🇦🇪 UAE (+971)</option>
+                <option value="966">🇸🇦 Saudi (+966)</option>
+                <option value="65">🇸🇬 Singapore (+65)</option>
+                <option value="61">🇦🇺 Australia (+61)</option>
+                <option value="49">🇩🇪 Germany (+49)</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="w-phone" class="block text-xs font-bold text-slate-700 mb-1.5">WhatsApp / Phone Number <span class="text-red-500">*</span></label>
+              <input type="tel" id="w-phone" required minlength="7" maxlength="15" placeholder="9876543210" class="w-full px-4 py-3 rounded-xl border border-orange-200 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm transition" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="w-category" class="block text-xs font-bold text-slate-700 mb-1.5">Service Category <span class="text-red-500">*</span></label>
+              <select id="w-category" required class="w-full px-4 py-3 rounded-xl border border-orange-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm transition">
+                <option value="Plumber">Plumber</option>
+                <option value="Electrician">Electrician</option>
+                <option value="AC/Fridge Repair">AC/Fridge Repair</option>
+                <option value="Carpenter">Carpenter</option>
+                <option value="Mason/Mistri">Mason/Mistri</option>
+                <option value="Painter">Painter</option>
+                <option value="Vehicle Mechanic">Vehicle Mechanic</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="w-charge" class="block text-xs font-bold text-slate-700 mb-1.5">Visiting Charge (₹ / Local) <span class="text-red-500">*</span></label>
+              <input type="number" id="w-charge" required min="0" max="50000" placeholder="e.g., 100" class="w-full px-4 py-3 rounded-xl border border-orange-200 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm transition" />
+            </div>
+          </div>
+
+          <!-- Worldwide Location Capture Box -->
+          <div class="bg-orange-50/70 rounded-2xl p-4 border border-orange-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-xs font-bold text-orange-700 flex items-center gap-1.5">
+                <i class="fa-solid fa-map-location-dot"></i> Worker Location (City, Area &amp; GPS Pin) <span class="text-red-500">*</span>
+              </label>
+              <button type="button" id="worker-gps-btn" class="px-3 py-1.5 rounded-xl bg-white hover:bg-orange-100 border border-orange-300 text-orange-700 text-xs font-bold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-location-crosshairs"></i> Use My Current Location
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="w-area" class="block text-[11px] font-semibold text-slate-600 mb-1">City / Area / Village</label>
+                <input type="text" id="w-area" required placeholder="e.g., Sompeta, Station Road" class="w-full px-3.5 py-2.5 rounded-xl border border-orange-200 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm" />
+              </div>
+              <div>
+                <label for="w-country" class="block text-[11px] font-semibold text-slate-600 mb-1">Country</label>
+                <input type="text" id="w-country" required placeholder="e.g., India" class="w-full px-3.5 py-2.5 rounded-xl border border-orange-200 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" id="worker-geocode-btn" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-magnifying-glass-location"></i> Find GPS from City/Country
+              </button>
+              <span id="worker-coords-status" class="text-[11px] text-slate-500">GPS not pinned yet</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="w-exp" class="block text-xs font-bold text-slate-700 mb-1.5">Experience / Short Description <span class="text-red-500">*</span></label>
+            <textarea id="w-exp" required rows="3" placeholder="e.g., 5 years experience in house wiring, fan & motor repair" class="w-full px-4 py-3 rounded-xl border border-orange-200 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm transition"></textarea>
+          </div>
+
+          <div class="flex gap-3 pt-2">
+            <button type="button" id="cancel-edit-btn" class="hidden flex-1 py-3.5 px-4 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50 transition">Cancel Edit</button>
+            <button type="submit" id="save-worker-btn" class="flex-1 py-3.5 px-4 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 active:scale-[0.99] text-white font-extrabold text-sm shadow-lg shadow-orange-200 flex items-center justify-center gap-2 transition">
+              <i class="fa-solid fa-check-circle"></i>
+              <span id="save-worker-btn-text">Save &amp; List My Profile</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: Customer Directory & Direct WhatsApp Booking (Option 2) -->
+    <section id="customer-view" class="hidden space-y-5">
+      <div class="flex items-center justify-between">
+        <button class="back-to-roles-btn inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-orange-600 transition">
+          <i class="fa-solid fa-arrow-left"></i> Back to Options
+        </button>
+        <span class="text-xs font-bold px-3 py-1 rounded-full bg-orange-100 border border-orange-200 text-orange-700">Customers Mode</span>
+      </div>
+
+      <!-- Location Bar (GPS + Worldwide Autocomplete Search) -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-orange-100 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs font-bold text-orange-700">
+            <i class="fa-solid fa-location-dot"></i>
+            <span id="customer-location-label">Location set cheyandi (Nearby workers kosam)</span>
+          </div>
+          <button type="button" id="customer-gps-btn" class="px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-700 text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-location-crosshairs"></i> Use Current GPS Location
+          </button>
+        </div>
+
+        <div class="relative">
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <i class="fa-solid fa-earth-americas absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+              <input type="text" id="customer-location-input" placeholder="Type any city, town, or address worldwide (e.g., Sompeta, Hyderabad, London)" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-orange-50/50 border border-orange-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm" autocomplete="off" />
+            </div>
+            <button type="button" id="customer-location-search-btn" class="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition">
+              Set
+            </button>
+          </div>
+          <!-- Nominatim Autocomplete Dropdown -->
+          <div id="location-suggestions" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-orange-200 rounded-xl shadow-2xl z-30 max-h-60 overflow-y-auto divide-y divide-orange-50"></div>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input type="text" id="search-input" placeholder="Search by worker name, service, or area" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-orange-50/50 border border-orange-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm" />
+        </div>
+
+        <!-- Radius Filter + Category Filter Chips -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex items-center gap-1.5 flex-wrap" id="radius-chips">
+            <button data-radius="5" class="rad-chip px-3 py-1 rounded-full text-xs font-bold border transition">5 km</button>
+            <button data-radius="15" class="rad-chip px-3 py-1 rounded-full text-xs font-bold border transition">15 km</button>
+            <button data-radius="50" class="rad-chip px-3 py-1 rounded-full text-xs font-bold border transition">50 km</button>
+            <button data-radius="worldwide" class="rad-chip px-3 py-1 rounded-full text-xs font-bold border transition">Worldwide</button>
+          </div>
+        </div>
+
+        <div id="category-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Results Count -->
+      <div class="flex items-center justify-between px-1">
+        <p id="workers-count" class="text-xs font-semibold text-slate-600">Loading workers...</p>
+      </div>
+
+      <!-- Workers List Grid -->
+      <div id="workers-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-8">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Firebase & Application Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      doc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // --- 1. Firebase Initialization ---
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'global-fix-default';
+    const firebaseConfig = typeof __firebase_config !== 'undefined'
+      ? JSON.parse(__firebase_config)
+      : {
+          apiKey: "DEMO_API_KEY",
+          authDomain: "demo.firebaseapp.com",
+          projectId: "demo-project"
+        };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const workersCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'workers');
+    const bookingsCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'bookings');
+
+    // --- 2. Application State ---
+    let currentUser = null;
+    let allWorkers = [];
+    let selectedCategory = "All";
+    let selectedRadius = 50; // 5, 15, 50, or 'worldwide'
+    let searchQuery = "";
+    let unsubscribeWorkers = null;
+    let unsubscribeBookings = null;
+    let seenBookingIds = new Set();
+    let bookingsInitialLoad = true;
+    let pendingDeleteId = null;
+    let suggestDebounceTimer = null;
+
+    // Customer active location (defaults to Sompeta coords until GPS/search updates it)
+    let customerLocation = {
+      lat: 18.9386,
+      lng: 84.5947,
+      label: "Sompeta, India (Default)",
+      isSet: false
+    };
+
+    const CATEGORIES = [
+      "All",
+      "Plumber",
+      "Electrician",
+      "AC/Fridge Repair",
+      "Carpenter",
+      "Mason/Mistri",
+      "Painter",
+      "Vehicle Mechanic",
+      "Other"
+    ];
+
+    // --- 3. DOM Elements ---
+    const views = {
+      loading: document.getElementById('loading-view'),
+      login: document.getElementById('login-view'),
+      role: document.getElementById('role-view'),
+      worker: document.getElementById('worker-view'),
+      customer: document.getElementById('customer-view')
+    };
+
+    const appHeader = document.getElementById('app-header');
+    const userAvatar = document.getElementById('user-avatar');
+    const userName = document.getElementById('user-name');
+    const toastContainer = document.getElementById('toast-container');
+    const lockscreenStack = document.getElementById('lockscreen-alert-stack');
+    const notifPermBtn = document.getElementById('notif-perm-btn');
+    const notifStatusText = document.getElementById('notif-status-text');
+
+    const workerForm = document.getElementById('worker-form');
+    const editWorkerId = document.getElementById('edit-worker-id');
+    const workerFormTitle = document.getElementById('worker-form-title');
+    const saveWorkerBtnText = document.getElementById('save-worker-btn-text');
+    const cancelEditBtn = document.getElementById('cancel-edit-btn');
+    const myWorkerListingsSection = document.getElementById('my-worker-listings-section');
+    const myWorkerListings = document.getElementById('my-worker-listings');
+    const workerCoordsStatus = document.getElementById('worker-coords-status');
+
+    const customerLocationLabel = document.getElementById('customer-location-label');
+    const customerLocationInput = document.getElementById('customer-location-input');
+    const locationSuggestions = document.getElementById('location-suggestions');
+    const searchInput = document.getElementById('search-input');
+    const categoryChips = document.getElementById('category-chips');
+    const workersCount = document.getElementById('workers-count');
+    const workersGrid = document.getElementById('workers-grid');
+
+    const confirmModal = document.getElementById('confirm-modal');
+    const confirmCancelBtn = document.getElementById('confirm-cancel-btn');
+    const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+
+    // --- 4. UI, Geo & Notification Helpers ---
+    function showView(viewName) {
+      Object.values(views).forEach(el => el.classList.add('hidden'));
+      views[viewName].classList.remove('hidden');
+      if (viewName === 'login' || viewName === 'loading') {
+        appHeader.classList.add('hidden');
+      } else {
+        appHeader.classList.remove('hidden');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showToast(message, type = 'success') {
+      const toast = document.createElement('div');
+      const bg = type === 'error'
+        ? 'bg-red-600 text-white'
+        : type === 'info'
+          ? 'bg-slate-900 text-white'
+          : 'bg-orange-500 text-white';
+      const icon = type === 'error' ? 'fa-circle-exclamation' : type === 'info' ? 'fa-circle-info' : 'fa-circle-check';
+      toast.className = `${bg} px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-semibold pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
+      toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+      toastContainer.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function updateNotifStatusBadge() {
+      if (typeof Notification === 'undefined') {
+        notifStatusText.textContent = 'In-App Only';
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        notifStatusText.textContent = 'Push On';
+        notifPermBtn.className = 'px-2.5 py-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-[11px] font-bold flex items-center gap-1.5 transition';
+      } else if (Notification.permission === 'denied') {
+        notifStatusText.textContent = 'Blocked';
+        notifPermBtn.className = 'px-2.5 py-1.5 rounded-full border border-red-200 bg-red-50 text-red-700 text-[11px] font-bold flex items-center gap-1.5 transition';
+      } else {
+        notifStatusText.textContent = 'Enable Alerts';
+      }
+    }
+
+    async function requestNotificationPermission() {
+      if (typeof Notification === 'undefined') {
+        showToast("Ee browser lo push alerts levu. Lock-screen banner work avthundi.", "info");
+        updateNotifStatusBadge();
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        showToast("Browser Push Alerts already ON lo unnai!");
+        updateNotifStatusBadge();
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        updateNotifStatusBadge();
+        if (perm === 'granted') {
+          showToast("Lock-screen & browser alerts enabled!");
+        } else {
+          showToast("Permission denied. In-app lock-screen banner still works.", "info");
+        }
+      } catch (_) {
+        showToast("Preview sandbox lo push permission block avvochu.", "info");
+      }
+    }
+
+    notifPermBtn.addEventListener('click', requestNotificationPermission);
+
+    // Lock-Screen / Home-Screen Styled Banner (WhatsApp-like incoming alert)
+    function showLockScreenAlert({ workerName, customerName, service, area, distanceText, waUrl }) {
+      const card = document.createElement('div');
+      card.className = 'lock-banner-enter pointer-events-auto bg-slate-900/95 backdrop-blur-md text-white rounded-3xl p-4 shadow-2xl border border-orange-400/40';
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-orange-500 text-white flex items-center justify-center text-xs shadow">
+              <i class="fa-brands fa-whatsapp"></i>
+            </span>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-300">Global Fix &bull; Lock-Screen Alert</span>
+          </div>
+          <span class="text-[10px] text-slate-400 font-semibold">now</span>
+        </div>
+        <p class="text-sm font-extrabold text-white leading-snug">
+          ${escapeHtml(customerName || 'Customer')} booked ${escapeHtml(workerName || 'Worker')}
+        </p>
+        <p class="text-xs text-slate-300 mt-0.5">
+          <span class="text-orange-300 font-semibold">${escapeHtml(service || 'Service')}</span>
+          ${area ? ` &bull; ${escapeHtml(area)}` : ''}
+          ${distanceText ? ` &bull; ${escapeHtml(distanceText)}` : ''}
+        </p>
+        <div class="flex items-center justify-end gap-2 mt-3">
+          <button type="button" class="dismiss-lock-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">Dismiss</button>
+          <a href="${waUrl || '#'}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 transition">
+            <i class="fa-brands fa-whatsapp"></i> Reply WhatsApp
+          </a>
+        </div>
+      `;
+
+      card.querySelector('.dismiss-lock-btn').addEventListener('click', () => card.remove());
+      lockscreenStack.prepend(card);
+
+      setTimeout(() => {
+        if (card.isConnected) card.remove();
+      }, 9000);
+
+      // Also fire OS/Browser Web Notification if permitted
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          new Notification(`Global Fix Booking: ${service || 'Service'}`, {
+            body: `${customerName || 'Customer'} booked ${workerName || 'Worker'} (${area || 'Nearby'})`,
+            tag: 'global-fix-booking'
+          });
+        } catch (_) {}
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Real Haversine Distance in kilometers
+    function calculateDistanceKm(lat1, lon1, lat2, lon2) {
+      if (
+        typeof lat1 !== 'number' || typeof lon1 !== 'number' ||
+        typeof lat2 !== 'number' || typeof lon2 !== 'number' ||
+        Number.isNaN(lat1) || Number.isNaN(lon1) || Number.isNaN(lat2) || Number.isNaN(lon2)
+      ) {
+        return null;
+      }
+      const R = 6371;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    // OpenStreetMap Nominatim Geocoding (Free, worldwide)
+    async function geocodeAddress(queryText) {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(queryText)}`;
+      const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      if (!res.ok) throw new Error('Geocoding failed');
+      return await res.json();
+    }
+
+    function getCurrentGPS() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error('Geolocation not supported'));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+          (err) => reject(err),
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+        );
+      });
+    }
+
+    function getCategoryBadgeColor(cat) {
+      switch (cat) {
+        case 'Plumber': return 'bg-orange-50 text-orange-700 border-orange-200';
+        case 'Electrician': return 'bg-amber-50 text-amber-700 border-amber-200';
+        case 'AC/Fridge Repair': return 'bg-sky-50 text-sky-700 border-sky-200';
+        case 'Carpenter': return 'bg-orange-100/80 text-orange-800 border-orange-300';
+        case 'Mason/Mistri': return 'bg-stone-100 text-stone-700 border-stone-200';
+        case 'Painter': return 'bg-purple-50 text-purple-700 border-purple-200';
+        case 'Vehicle Mechanic': return 'bg-rose-50 text-rose-700 border-rose-200';
+        default: return 'bg-slate-100 text-slate-700 border-slate-200';
+      }
+    }
+
+    // --- 5. Authentication Flow ---
+    async function initAuth() {
+      updateNotifStatusBadge();
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        }
+      } catch (err) {
+        console.warn("Custom token auth skipped or failed:", err);
+      }
+
+      onAuthStateChanged(auth, (user) => {
+        currentUser = user;
+        if (user) {
+          const displayName = user.displayName || 'Global Fix User';
+          userName.textContent = displayName;
+          userAvatar.src = user.photoURL || `https://placehold.co/64x64/f97316/ffffff?text=${encodeURIComponent(displayName.charAt(0).toUpperCase())}`;
+          userAvatar.onerror = () => {
+            userAvatar.src = `https://placehold.co/64x64/f97316/ffffff?text=U`;
+          };
+          showView('role');
+          subscribeToWorkers();
+          subscribeToBookings();
+        } else {
+          if (unsubscribeWorkers) {
+            unsubscribeWorkers();
+            unsubscribeWorkers = null;
+          }
+          if (unsubscribeBookings) {
+            unsubscribeBookings();
+            unsubscribeBookings = null;
+          }
+          showView('login');
+        }
+      });
+    }
+
+    document.getElementById('google-login-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('google-login-btn');
+      btn.disabled = true;
+      btn.classList.add('opacity-75');
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+        showToast("Google Login Success! Welcome to Global Fix.");
+        requestNotificationPermission();
+      } catch (error) {
+        console.warn("Google Popup failed, falling back to anonymous guest session:", error);
+        try {
+          await signInAnonymously(auth);
+          showToast("Signed in (Guest mode). Full features unlocked!", "info");
+          requestNotificationPermission();
+        } catch (anonErr) {
+          console.error("Auth error:", anonErr);
+          showToast("Login failed. Please try again.", "error");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-75');
+      }
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      try {
+        await signOut(auth);
+        showToast("Logged out successfully.", "info");
+      } catch (err) {
+        showToast("Logout error.", "error");
+      }
+    });
+
+    // --- 6. Navigation Events ---
+    document.getElementById('header-home-btn').addEventListener('click', () => showView('role'));
+    document.getElementById('select-worker-btn').addEventListener('click', () => {
+      renderMyListings();
+      showView('worker');
+    });
+    document.getElementById('select-customer-btn').addEventListener('click', async () => {
+      renderRadiusChips();
+      renderCategoryChips();
+      updateCustomerLocationLabel();
+      renderWorkersDirectory();
+      showView('customer');
+
+      if (!customerLocation.isSet) {
+        try {
+          const coords = await getCurrentGPS();
+          customerLocation = {
+            lat: coords.lat,
+            lng: coords.lng,
+            label: `Current GPS (${coords.lat.toFixed(2)}, ${coords.lng.toFixed(2)})`,
+            isSet: true
+          };
+          updateCustomerLocationLabel();
+          renderWorkersDirectory();
+        } catch (_) {}
+      }
+    });
+    document.querySelectorAll('.back-to-roles-btn').forEach(btn => {
+      btn.addEventListener('click', () => showView('role'));
+    });
+
+    // Test Lock-Screen Alert button for workers
+    document.getElementById('test-lock-alert-btn').addEventListener('click', () => {
+      const mine = allWorkers.find(w => w.ownerId === currentUser?.uid);
+      showLockScreenAlert({
+        workerName: mine?.name || (currentUser?.displayName || 'Worker'),
+        customerName: 'Ramesh Babu',
+        service: mine?.category || 'Plumber',
+        area: mine?.area || 'Sompeta',
+        distanceText: '1.8 km away',
+        waUrl: 'https://wa.me/'
+      });
+    });
+
+    // --- 7. Firestore Real-Time Listeners (Workers & Bookings) ---
+    function subscribeToWorkers() {
+      if (!currentUser) return;
+      if (unsubscribeWorkers) unsubscribeWorkers();
+
+      unsubscribeWorkers = onSnapshot(
+        workersCollectionRef,
+        (snapshot) => {
+          allWorkers = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderMyListings();
+          renderWorkersDirectory();
+        },
+        (error) => {
+          console.error("Firestore workers onSnapshot error:", error);
+          workersCount.textContent = "Could not load workers.";
+        }
+      );
+    }
+
+    function subscribeToBookings() {
+      if (!currentUser) return;
+      if (unsubscribeBookings) unsubscribeBookings();
+      bookingsInitialLoad = true;
+
+      unsubscribeBookings = onSnapshot(
+        bookingsCollectionRef,
+        (snapshot) => {
+          if (bookingsInitialLoad) {
+            snapshot.docs.forEach(d => seenBookingIds.add(d.id));
+            bookingsInitialLoad = false;
+            return;
+          }
+          snapshot.docChanges().forEach(change => {
+            if (change.type === 'added' && !seenBookingIds.has(change.doc.id)) {
+              seenBookingIds.add(change.doc.id);
+              const b = change.doc.data();
+              if (b.workerOwnerId === currentUser.uid) {
+                const cc = (b.customerCountryCode || '91').replace(/\D/g, '');
+                const phone = (b.customerPhone || '').replace(/\D/g, '');
+                showLockScreenAlert({
+                  workerName: b.workerName,
+                  customerName: b.customerName,
+                  service: b.category,
+                  area: b.customerArea,
+                  distanceText: b.distanceText || '',
+                  waUrl: phone ? `https://wa.me/${cc}${phone}` : 'https://wa.me/'
+                });
+              }
+            }
+          });
+        },
+        (error) => {
+          console.warn("Firestore bookings listener error:", error);
+        }
+      );
+    }
+
+    // --- 8. Worker Location & Form (Create / Update / Delete) ---
+    document.getElementById('worker-gps-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('worker-gps-btn');
+      btn.disabled = true;
+      workerCoordsStatus.textContent = "Detecting GPS...";
+      try {
+        const coords = await getCurrentGPS();
+        document.getElementById('w-lat').value = coords.lat;
+        document.getElementById('w-lng').value = coords.lng;
+        workerCoordsStatus.textContent = `Pinned: ${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`;
+        workerCoordsStatus.className = "text-[11px] text-orange-600 font-semibold";
+        showToast("Mee GPS location pin ayyindi!");
+      } catch (err) {
+        workerCoordsStatus.textContent = "GPS denied. Use City/Country lookup.";
+        workerCoordsStatus.className = "text-[11px] text-amber-600";
+        showToast("GPS permission raledu. City/Country search vadandi.", "info");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('worker-geocode-btn').addEventListener('click', async () => {
+      const area = document.getElementById('w-area').value.trim();
+      const country = document.getElementById('w-country').value.trim();
+      const queryText = [area, country].filter(Boolean).join(', ');
+      if (!queryText) {
+        showToast("First City/Area and Country enter cheyandi.", "error");
+        return;
+      }
+      workerCoordsStatus.textContent = "Searching coordinates...";
+      try {
+        const results = await geocodeAddress(queryText);
+        if (!results || results.length === 0) {
+          showToast("Location kanipinchaledu. Try GPS or clearer city name.", "error");
+          workerCoordsStatus.textContent = "Not found";
+          return;
+        }
+        const lat = parseFloat(results[0].lat);
+        const lng = parseFloat(results[0].lon);
+        document.getElementById('w-lat').value = lat;
+        document.getElementById('w-lng').value = lng;
+        workerCoordsStatus.textContent = `Pinned: ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+        workerCoordsStatus.className = "text-[11px] text-orange-600 font-semibold";
+        showToast("Location coordinates set ayyayi!");
+      } catch (err) {
+        showToast("Geocoding failed. Check internet.", "error");
+      }
+    });
+
+    workerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser) {
+        showToast("Please sign in first.", "error");
+        return;
+      }
+
+      const name = document.getElementById('w-name').value.trim();
+      const countryCode = document.getElementById('w-country-code').value.replace(/\D/g, '') || '91';
+      const phone = document.getElementById('w-phone').value.trim().replace(/\D/g, '');
+      const category = document.getElementById('w-category').value;
+      const charge = Number(document.getElementById('w-charge').value);
+      const area = document.getElementById('w-area').value.trim();
+      const country = document.getElementById('w-country').value.trim();
+      const experience = document.getElementById('w-exp').value.trim();
+
+      let lat = parseFloat(document.getElementById('w-lat').value);
+      let lng = parseFloat(document.getElementById('w-lng').value);
+
+      if (phone.length < 7) {
+        showToast("Valid WhatsApp/Phone number enter cheyandi.", "error");
+        return;
+      }
+
+      if (Number.isNaN(lat) || Number.isNaN(lng)) {
+        try {
+          const results = await geocodeAddress(`${area}, ${country}`);
+          if (results && results.length > 0) {
+            lat = parseFloat(results[0].lat);
+            lng = parseFloat(results[0].lon);
+          }
+        } catch (_) {}
+      }
+
+      const payload = {
+        name,
+        countryCode,
+        phone,
+        category,
+        visitingCharge: charge,
+        area,
+        country,
+        lat: Number.isNaN(lat) ? null : lat,
+        lng: Number.isNaN(lng) ? null : lng,
+        experience,
+        ownerId: currentUser.uid,
+        ownerName: currentUser.displayName || 'Worker',
+        updatedAt: Date.now()
+      };
+
+      const saveBtn = document.getElementById('save-worker-btn');
+      saveBtn.disabled = true;
+
+      try {
+        const editId = editWorkerId.value;
+        if (editId) {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'workers', editId), payload);
+          showToast("Mee worker profile update ayyindi!");
+          resetWorkerForm();
+        } else {
+          payload.createdAt = Date.now();
+          await addDoc(workersCollectionRef, payload);
+          showToast("Super! Mee details list ayyayi. Nearby customers meeku WhatsApp chestharu.");
+          resetWorkerForm();
+        }
+      } catch (err) {
+        console.error("Save worker error:", err);
+        showToast("Save cheyadam lo problem vachindi. Try again.", "error");
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+
+    function resetWorkerForm() {
+      workerForm.reset();
+      editWorkerId.value = '';
+      document.getElementById('w-lat').value = '';
+      document.getElementById('w-lng').value = '';
+      workerCoordsStatus.textContent = "GPS not pinned yet";
+      workerCoordsStatus.className = "text-[11px] text-slate-500";
+      workerFormTitle.textContent = "Worker ga Join Avvandi";
+      saveWorkerBtnText.textContent = "Save & List My Profile";
+      cancelEditBtn.classList.add('hidden');
+    }
+
+    cancelEditBtn.addEventListener('click', resetWorkerForm);
+
+    function startEditWorker(worker) {
+      editWorkerId.value = worker.id;
+      document.getElementById('w-name').value = worker.name || '';
+      document.getElementById('w-country-code').value = worker.countryCode || '91';
+      document.getElementById('w-phone').value = worker.phone || '';
+      document.getElementById('w-category').value = worker.category || 'Plumber';
+      document.getElementById('w-charge').value = worker.visitingCharge || '';
+      document.getElementById('w-area').value = worker.area || '';
+      document.getElementById('w-country').value = worker.country || 'India';
+      document.getElementById('w-lat').value = worker.lat ?? '';
+      document.getElementById('w-lng').value = worker.lng ?? '';
+      document.getElementById('w-exp').value = worker.experience || '';
+
+      if (typeof worker.lat === 'number' && typeof worker.lng === 'number') {
+        workerCoordsStatus.textContent = `Pinned: ${worker.lat.toFixed(4)}, ${worker.lng.toFixed(4)}`;
+        workerCoordsStatus.className = "text-[11px] text-orange-600 font-semibold";
+      }
+
+      workerFormTitle.textContent = "Edit Your Worker Profile";
+      saveWorkerBtnText.textContent = "Update Profile";
+      cancelEditBtn.classList.remove('hidden');
+      workerForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function openDeleteModal(workerId) {
+      pendingDeleteId = workerId;
+      confirmModal.classList.remove('hidden');
+      confirmModal.classList.add('flex');
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      confirmModal.classList.add('hidden');
+      confirmModal.classList.remove('flex');
+    }
+
+    confirmCancelBtn.addEventListener('click', closeDeleteModal);
+    confirmDeleteBtn.addEventListener('click', async () => {
+      if (!pendingDeleteId || !currentUser) return;
+      try {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'workers', pendingDeleteId));
+        showToast("Listing delete ayyindi.", "info");
+        if (editWorkerId.value === pendingDeleteId) {
+          resetWorkerForm();
+        }
+      } catch (err) {
+        console.error("Delete error:", err);
+        showToast("Delete failed. Try again.", "error");
+      } finally {
+        closeDeleteModal();
+      }
+    });
+
+    function renderMyListings() {
+      if (!currentUser) return;
+      const mine = allWorkers.filter(w => w.ownerId === currentUser.uid);
+      if (mine.length === 0) {
+        myWorkerListingsSection.classList.add('hidden');
+        return;
+      }
+
+      myWorkerListingsSection.classList.remove('hidden');
+      myWorkerListings.innerHTML = mine.map(w => `
+        <div class="bg-white rounded-2xl p-4 border border-orange-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h4 class="font-bold text-slate-900">${escapeHtml(w.name)}</h4>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${getCategoryBadgeColor(w.category)}">${escapeHtml(w.category)}</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-1">
+              <i class="fa-solid fa-location-dot text-orange-500"></i> ${escapeHtml(w.area)}, ${escapeHtml(w.country || '')} &bull;
+              <strong class="text-slate-900">${escapeHtml(w.visitingCharge)}</strong> visit &bull;
+              +${escapeHtml(w.countryCode || '91')} ${escapeHtml(w.phone)}
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button data-edit="${w.id}" class="edit-btn px-3 py-1.5 rounded-xl bg-orange-50 border border-orange-200 text-xs font-bold text-orange-700 hover:bg-orange-100 transition">
+              <i class="fa-solid fa-pen mr-1"></i> Edit
+            </button>
+            <button data-del="${w.id}" class="del-btn px-3 py-1.5 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-600 hover:bg-red-100 transition">
+              <i class="fa-solid fa-trash mr-1"></i> Delete
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      myWorkerListings.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const w = allWorkers.find(item => item.id === btn.dataset.edit);
+          if (w) startEditWorker(w);
+        });
+      });
+
+      myWorkerListings.querySelectorAll('.del-btn').forEach(btn => {
+        btn.addEventListener('click', () => openDeleteModal(btn.dataset.del));
+      });
+    }
+
+    // --- 9. Customer Location, Radius & Direct WhatsApp Booking ---
+    function updateCustomerLocationLabel() {
+      customerLocationLabel.textContent = customerLocation.label;
+    }
+
+    document.getElementById('customer-gps-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('customer-gps-btn');
+      btn.disabled = true;
+      customerLocationLabel.textContent = "Detecting your GPS...";
+      try {
+        const coords = await getCurrentGPS();
+        customerLocation = {
+          lat: coords.lat,
+          lng: coords.lng,
+          label: `Current GPS (${coords.lat.toFixed(2)}, ${coords.lng.toFixed(2)})`,
+          isSet: true
+        };
+        updateCustomerLocationLabel();
+        renderWorkersDirectory();
+        showToast("Mee current location set ayyindi!");
+      } catch (err) {
+        updateCustomerLocationLabel();
+        showToast("GPS raledu. Paina city/area name type cheyandi.", "info");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function applyCustomerGeocode(queryText) {
+      if (!queryText.trim()) return;
+      try {
+        const results = await geocodeAddress(queryText.trim());
+        if (!results || results.length === 0) {
+          showToast("Location kanipinchaledu.", "error");
+          return;
+        }
+        const top = results[0];
+        customerLocation = {
+          lat: parseFloat(top.lat),
+          lng: parseFloat(top.lon),
+          label: top.display_name.split(',').slice(0, 2).join(',').trim(),
+          isSet: true
+        };
+        locationSuggestions.classList.add('hidden');
+        updateCustomerLocationLabel();
+        renderWorkersDirectory();
+        showToast(`Location set: ${customerLocation.label}`);
+      } catch (err) {
+        showToast("Location search failed.", "error");
+      }
+    }
+
+    document.getElementById('customer-location-search-btn').addEventListener('click', () => {
+      applyCustomerGeocode(customerLocationInput.value);
+    });
+
+    customerLocationInput.addEventListener('input', (e) => {
+      const val = e.target.value.trim();
+      clearTimeout(suggestDebounceTimer);
+      if (val.length < 2) {
+        locationSuggestions.classList.add('hidden');
+        return;
+      }
+      suggestDebounceTimer = setTimeout(async () => {
+        try {
+          const results = await geocodeAddress(val);
+          if (!results || results.length === 0) {
+            locationSuggestions.classList.add('hidden');
+            return;
+          }
+          locationSuggestions.innerHTML = results.map(item => `
+            <button type="button" data-lat="${item.lat}" data-lng="${item.lon}" data-label="${escapeHtml(item.display_name)}" class="sug-item w-full text-left px-3.5 py-2.5 text-xs text-slate-700 hover:bg-orange-50 transition">
+              <i class="fa-solid fa-location-dot text-orange-500 mr-1.5"></i>${escapeHtml(item.display_name)}
+            </button>
+          `).join('');
+          locationSuggestions.classList.remove('hidden');
+
+          locationSuggestions.querySelectorAll('.sug-item').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const fullLabel = btn.dataset.label;
+              customerLocation = {
+                lat: parseFloat(btn.dataset.lat),
+                lng: parseFloat(btn.dataset.lng),
+                label: fullLabel.split(',').slice(0, 2).join(',').trim(),
+                isSet: true
+              };
+              customerLocationInput.value = customerLocation.label;
+              locationSuggestions.classList.add('hidden');
+              updateCustomerLocationLabel();
+              renderWorkersDirectory();
+              showToast(`Location set: ${customerLocation.label}`);
+            });
+          });
+        } catch (_) {}
+      }, 350);
+    });
+
+    function renderRadiusChips() {
+      document.querySelectorAll('.rad-chip').forEach(btn => {
+        const val = btn.dataset.radius;
+        const active = String(selectedRadius) === val;
+        btn.className = `rad-chip px-3 py-1 rounded-full text-xs font-bold border transition ${
+          active
+            ? 'bg-orange-500 text-white border-orange-500 shadow-sm'
+            : 'bg-white text-slate-600 border-orange-200 hover:bg-orange-50'
+        }`;
+        if (!btn.dataset.bound) {
+          btn.dataset.bound = '1';
+          btn.addEventListener('click', () => {
+            selectedRadius = val === 'worldwide' ? 'worldwide' : Number(val);
+            renderRadiusChips();
+            renderWorkersDirectory();
+          });
+        }
+      });
+    }
+
+    function renderCategoryChips() {
+      categoryChips.innerHTML = CATEGORIES.map(cat => {
+        const active = cat === selectedCategory;
+        const classes = active
+          ? 'bg-orange-500 text-white border-orange-500 shadow-sm'
+          : 'bg-white text-slate-600 border-orange-200 hover:bg-orange-50';
+        return `<button data-cat="${escapeHtml(cat)}" class="cat-chip shrink-0 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition ${classes}">${escapeHtml(cat)}</button>`;
+      }).join('');
+
+      categoryChips.querySelectorAll('.cat-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedCategory = btn.dataset.cat;
+          renderCategoryChips();
+          renderWorkersDirectory();
+        });
+      });
+    }
+
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value.trim().toLowerCase();
+      renderWorkersDirectory();
+    });
+
+    async function recordBookingAndOpenWhatsApp(worker, distanceText, waUrl) {
+      try {
+        if (currentUser) {
+          const docRef = await addDoc(bookingsCollectionRef, {
+            workerId: worker.id,
+            workerOwnerId: worker.ownerId || '',
+            workerName: worker.name || '',
+            category: worker.category || '',
+            customerId: currentUser.uid,
+            customerName: currentUser.displayName || 'Customer',
+            customerArea: customerLocation.label,
+            distanceText: distanceText || '',
+            createdAt: Date.now()
+          });
+          seenBookingIds.add(docRef.id);
+        }
+      } catch (err) {
+        console.warn("Booking record skipped:", err);
+      }
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    function renderWorkersDirectory() {
+      const enriched = allWorkers.map(w => {
+        const distKm = calculateDistanceKm(customerLocation.lat, customerLocation.lng, w.lat, w.lng);
+        return { ...w, distKm };
+      });
+
+      const filtered = enriched
+        .filter(w => {
+          const matchesCat = selectedCategory === 'All' || w.category === selectedCategory;
+          const matchesSearch = !searchQuery ||
+            (w.name || '').toLowerCase().includes(searchQuery) ||
+            (w.area || '').toLowerCase().includes(searchQuery) ||
+            (w.country || '').toLowerCase().includes(searchQuery) ||
+            (w.category || '').toLowerCase().includes(searchQuery) ||
+            (w.experience || '').toLowerCase().includes(searchQuery);
+
+          let matchesRadius = true;
+          if (selectedRadius !== 'worldwide') {
+            matchesRadius = typeof w.distKm === 'number' && w.distKm <= selectedRadius;
+          }
+          return matchesCat && matchesSearch && matchesRadius;
+        })
+        .sort((a, b) => {
+          if (typeof a.distKm === 'number' && typeof b.distKm === 'number') {
+            return a.distKm - b.distKm;
+          }
+          if (typeof a.distKm === 'number') return -1;
+          if (typeof b.distKm === 'number') return 1;
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+
+      const radiusText = selectedRadius === 'worldwide' ? 'Worldwide' : `within ${selectedRadius} km`;
+      workersCount.textContent = filtered.length === 1
+        ? `1 worker available (${radiusText})`
+        : `${filtered.length} workers available (${radiusText})`;
+
+      if (filtered.length === 0) {
+        workersGrid.innerHTML = `
+          <div class="col-span-full bg-white rounded-3xl p-8 text-center border border-orange-100">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-orange-50 text-orange-500 flex items-center justify-center mb-3">
+              <i class="fa-solid fa-map-location-dot text-2xl"></i>
+            </div>
+            <h3 class="font-bold text-slate-900">Ee radius lo workers leru</h3>
+            <p class="text-xs text-slate-500 mt-1">Radius ni 50 km or Worldwide ki penchandi, leda "Workers kosam" loki velli mee area lo worker ni list cheyandi.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const customerName = currentUser?.displayName || 'Customer';
+
+      workersGrid.innerHTML = filtered.map(w => {
+        const cc = (w.countryCode || '91').replace(/\D/g, '');
+        const cleanPhone = (w.phone || '').replace(/\D/g, '');
+        const waText = `Namaskaram ${w.name} garu! Nenu ${customerName} (${customerLocation.label}), Global Fix nundi message chesthunnanu. Naku *${w.category}* service kavali. Mee availability cheppagalara?`;
+        const waUrl = `https://wa.me/${encodeURIComponent(cc + cleanPhone)}?text=${encodeURIComponent(waText)}`;
+        const telUrl = `tel:+${encodeURIComponent(cc + cleanPhone)}`;
+
+        const distanceText = typeof w.distKm === 'number'
+          ? (w.distKm < 1 ? `${(w.distKm * 1000).toFixed(0)} m away` : `${w.distKm.toFixed(1)} km away`)
+          : '';
+
+        const distBadge = typeof w.distKm === 'number'
+          ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200"><i class="fa-solid fa-route"></i> ${distanceText}</span>`
+          : `<span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Location unpinned</span>`;
+
+        return `
+          <div class="bg-white rounded-2xl p-5 border border-orange-100 shadow-sm hover:border-orange-300 transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <h3 class="font-extrabold text-base text-slate-900 leading-tight">${escapeHtml(w.name)}</h3>
+                <span class="shrink-0 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${getCategoryBadgeColor(w.category)}">${escapeHtml(w.category)}</span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600 mb-3">
+                ${distBadge}
+                <span class="inline-flex items-center gap-1">
+                  <i class="fa-solid fa-location-dot text-orange-500"></i> ${escapeHtml(w.area)}${w.country ? `, ${escapeHtml(w.country)}` : ''}
+                </span>
+                <span class="inline-flex items-center gap-1 font-bold text-slate-900">
+                  <i class="fa-solid fa-indian-rupee-sign text-orange-500"></i>${escapeHtml(w.visitingCharge)} visit
+                </span>
+              </div>
+
+              <p class="text-xs text-slate-600 leading-relaxed bg-orange-50/60 rounded-xl p-3 border border-orange-100">
+                ${escapeHtml(w.experience)}
+              </p>
+            </div>
+
+            <div class="flex gap-2 mt-4">
+              <button type="button" data-worker-id="${w.id}" data-dist="${escapeHtml(distanceText)}" data-wa="${escapeHtml(waUrl)}" class="wa-book-btn flex-1 py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 active:scale-[0.98] text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-sm transition">
+                <i class="fa-brands fa-whatsapp text-base"></i>
+                <span>WhatsApp lo Book Cheyandi</span>
+              </button>
+              <a href="${telUrl}" class="py-2.5 px-3.5 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-700 font-bold text-xs flex items-center justify-center gap-1.5 transition" title="Call Worker">
+                <i class="fa-solid fa-phone"></i>
+                <span class="hidden sm:inline">Call</span>
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      workersGrid.querySelectorAll('.wa-book-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const worker = allWorkers.find(item => item.id === btn.dataset.workerId);
+          if (worker) {
+            recordBookingAndOpenWhatsApp(worker, btn.dataset.dist, btn.dataset.wa);
+          }
+        });
+      });
+    }
+
+    // --- 10. Start App ---
+    initAuth();
+  </script>
+</body>
+</html>
+```
