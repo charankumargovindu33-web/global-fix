@@ -1395,7 +1395,22 @@
 </script>
 
     initAuth();
-  </script>
+  </<script> 
+    initAuth();
+
+setTimeout(() => {
+  const loadingEl = document.getElementById('loading-view');
+  const loginEl = document.getElementById('login-view');
+  if (loadingEl && !loadingEl.classList.contains('hidden')) {
+    if (typeof showView === 'function') {
+      showView('login');
+    } else {
+      loadingEl.classList.add('hidden');
+      if (loginEl) loginEl.classList.remove('hidden');
+    }
+  }
+}, 3000);
+
 </body>
 </html>
 
